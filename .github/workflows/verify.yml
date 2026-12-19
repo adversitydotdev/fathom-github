@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -23,3 +24,38 @@ jobs:
       - run: uv run pytest -q
       - run: uv run ogrl-integration test .
       - run: uv run ogrl-integration pack . --out dist
+
+  # Fathom refuses archives whose manifest breaks RFC 0005/0006/0007, and templates
+  # whose tests don't resolve against the library. Check here, before a release.
+  fathom:
+    name: Fathom installs it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.89.0  # Fathom builds ogrl-rs from git
+      - uses: astral-sh/setup-uv@v10.3.3  # no floating major tag
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            .fathom/uv.lock
+      - run: uv sync --locked
+      # Pack before the other checkouts land in the workspace.
+      - run: uv run ogrl-integration pack . --out dist
+      - uses: actions/checkout@v7
+        with:
+          repository: adversitydotdev/fathom
+          path: .fathom
+      - name: Latest ogrl-library release
+        id: library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view -R adversitydotdev/ogrl-library --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: adversitydotdev/ogrl-library
+          ref: ${{ steps.library.outputs.tag }}
+          path: .library
+      - name: Install the archive and enable every template
+        working-directory: .fathom
+        run: uv run --locked --no-dev python -m fathom.integrations.check ../dist/*.tar.gz --library ../.library/library
