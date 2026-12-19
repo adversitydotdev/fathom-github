@@ -1,6 +1,6 @@
 [project]
 name = "ogrl-github"
-version = "0.1.2"
+version = "0.1.3"
 description = "GitHub integration for OGRL (RFC 0005): repositories, branch rules, and secret scanning alerts."
 license = "Apache-2.0"
 requires-python = ">=3.12"
