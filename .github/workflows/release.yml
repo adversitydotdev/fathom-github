@@ -1,4 +1,5 @@
-# Push a tag vX.Y.Z matching manifest.yaml's version. The release carries the
+# Push a tag vX.Y.Z matching manifest.yaml's version. Verify (including the Fathom
+# install check) must pass first. The release carries the
 # archive and its sha-256, ready for `POST /v1/integrations` (RFC 0005 section 4).
 name: release
 
@@ -10,7 +11,11 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
   release:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
