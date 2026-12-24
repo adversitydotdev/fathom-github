@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+  # Nightly: a new ogrl-library release or Fathom change can break this package's
+  # templates without a commit here (RFC 0005 section 8).
+  schedule:
+    - cron: "41 5 * * *"
 
 permissions:
   contents: read
